@@ -14,8 +14,8 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
-import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @WebServlet("/submitQuiz")
@@ -26,7 +26,7 @@ public class SubmitQuizServlet extends HttpServlet {
     @Override
     public void init() {
         quizDAO = new QuizDAO();
-        questionDAO = new QuestionDAO(); // For fetching correct options and saving results
+        questionDAO = new QuestionDAO();
     }
 
     @Override
@@ -40,26 +40,13 @@ public class SubmitQuizServlet extends HttpServlet {
             return;
         }
 
-        String quizIdStr = request.getParameter("quizId");
-        if (quizIdStr == null) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Quiz ID is missing.");
-            return;
-        }
-        int quizId = Integer.parseInt(quizIdStr);
-
-        Quiz quiz = quizDAO.getQuizById(quizId); // Fetch quiz details including questions and options
-        if (quiz == null || quiz.getQuestions() == null) {
-            response.sendError(HttpServletResponse.SC_NOT_FOUND, "Quiz not found.");
-            return;
-        }
+        int quizId = Integer.parseInt(request.getParameter("quizId"));
+        Quiz quiz = quizDAO.getQuizById(quizId);
 
         int score = 0;
         int totalQuestions = quiz.getQuestions().size();
-        Map<Integer, Integer> userAnswers = new HashMap<>(); // questionId -> selectedOptionId
-        Map<Integer, Boolean> answerCorrectness = new HashMap<>(); // questionId -> isCorrect
-
-        // Save attempt first (optional, could do after calculating score)
-        // int attemptId = questionDAO.saveQuizAttempt(user.getId(), quizId, 0); // Placeholder score initially
+        Map<Integer, Integer> userAnswers = new HashMap<>();
+        Map<Integer, Boolean> answerCorrectness = new HashMap<>();
 
         for (Question question : quiz.getQuestions()) {
             String paramName = "question_" + question.getId();
@@ -68,39 +55,37 @@ public class SubmitQuizServlet extends HttpServlet {
             if (selectedOptionIdStr != null && !selectedOptionIdStr.isEmpty()) {
                 int selectedOptionId = Integer.parseInt(selectedOptionIdStr);
                 userAnswers.put(question.getId(), selectedOptionId);
-
-                Option selectedOption = questionDAO.getOptionById(selectedOptionId); // Fetch option to check correctness
+                Option selectedOption = questionDAO.getOptionById(selectedOptionId);
                 if (selectedOption != null && selectedOption.isCorrect()) {
                     score++;
                     answerCorrectness.put(question.getId(), true);
                 } else {
                     answerCorrectness.put(question.getId(), false);
                 }
-                // If saving individual answers:
-                // questionDAO.saveUserAnswer(attemptId, question.getId(), selectedOptionId, selectedOption.isCorrect());
             } else {
-                // Handle unanswered question if needed
                 answerCorrectness.put(question.getId(), false);
-                // if saving individual answers
-                // questionDAO.saveUserAnswer(attemptId, question.getId(), null, false);
             }
         }
 
-        // Update attempt with final score
-        // questionDAO.updateQuizAttemptScore(attemptId, score);
-        // For simplicity, we are just displaying score, not saving detailed attempt record yet.
-        // But a full implementation would use `quiz_attempts` and `user_answers` tables.
-        int attemptId = questionDAO.saveQuizAttempt(user.getId(), quizId, score); // Save attempt with score
+        // ... (Logic to calculate score and save attempt) ...
+
+        int attemptId = questionDAO.saveQuizAttempt(user.getId(), quizId, score);
         for (Map.Entry<Integer, Integer> entry : userAnswers.entrySet()) {
             questionDAO.saveUserAnswer(attemptId, entry.getKey(), entry.getValue(), answerCorrectness.get(entry.getKey()));
         }
 
+// FETCH RECOMMENDATIONS
+        List<Quiz> recommended = quizDAO.getRecommendedQuizzes(quizId, user.getId(), 3);
+        request.setAttribute("recommendedQuizzes", recommended);
 
-        request.setAttribute("score", score);
-        request.setAttribute("totalQuestions", totalQuestions);
-        request.setAttribute("quiz", quiz); // For displaying questions and correct answers on result page
-        request.setAttribute("userAnswers", userAnswers); // Map of questionId to selectedOptionId
+// --- CRUCIAL FIX: EXPLICITLY SET THESE ATTRIBUTES ---
+        request.setAttribute("score", Integer.valueOf(score));
+        request.setAttribute("totalQuestions", Integer.valueOf(totalQuestions));
+        request.setAttribute("attemptId", Integer.valueOf(attemptId));
+        request.setAttribute("quiz", quiz);
+        request.setAttribute("userAnswers", userAnswers);
         request.setAttribute("answerCorrectness", answerCorrectness);
+
         request.getRequestDispatcher("/jsp/quizResult.jsp").forward(request, response);
     }
 }

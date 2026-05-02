@@ -24,6 +24,7 @@
             <nav>
                 <a href="${pageContext.request.contextPath}/" <c:if test="${pageContext.request.servletPath == '/index.jsp' || pageContext.request.servletPath == '/login'}">class="active"</c:if>>Home</a>
 
+                <a href="${pageContext.request.contextPath}/profile" <c:if test="${pageContext.request.servletPath == '/jsp/profile.jsp'}">class="active"</c:if>>Profile</a>
                 <c:if test="${not empty sessionScope.user}">
                     <%-- Display welcome message for logged-in users --%>
                     <span class="nav-welcome-msg">Hi, ${sessionScope.user.username}!</span>

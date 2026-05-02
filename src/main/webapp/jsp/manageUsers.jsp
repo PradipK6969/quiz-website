@@ -12,6 +12,14 @@
 <div class="container user-management-container">
     <h2>User Management</h2>
 
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2>User Management</h2>
+        <!-- ADD THIS BUTTON -->
+        <a href="${pageContext.request.contextPath}/admin/exportUsers" class="btn btn-primary">
+            📥 Download User Report (CSV)
+        </a>
+    </div>
+
     <c:if test="${not empty successMessage}">
         <p class="message success-message"><c:out value="${successMessage}"/></p>
     </c:if>

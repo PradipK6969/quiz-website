@@ -36,6 +36,49 @@ public class QuizDAO {
         return quizId;
     }
 
+    public List<Quiz> searchQuizzes(String keyword, String category) {
+        List<Quiz> quizzes = new ArrayList<>();
+        // Build dynamic SQL
+        String sql = "SELECT * FROM quizzes WHERE 1=1";
+        if (keyword != null && !keyword.isEmpty()) {
+            sql += " AND (LOWER(title) LIKE ? OR LOWER(description) LIKE ?)";
+        }
+        if (category != null && !category.isEmpty()) {
+            sql += " AND category = ?";
+        }
+        sql += " ORDER BY created_at DESC";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            int paramIdx = 1;
+            if (keyword != null && !keyword.isEmpty()) {
+                String pattern = "%" + keyword.toLowerCase() + "%";
+                pstmt.setString(paramIdx++, pattern);
+                pstmt.setString(paramIdx++, pattern);
+            }
+            if (category != null && !category.isEmpty()) {
+                pstmt.setString(paramIdx++, category);
+            }
+
+            ResultSet rs = pstmt.executeQuery();
+            while (rs.next()) {
+                Quiz quiz = new Quiz();
+                quiz.setId(rs.getInt("id"));
+                quiz.setTitle(rs.getString("title"));
+                quiz.setDescription(rs.getString("description"));
+                quiz.setCategory(rs.getString("category"));
+                quiz.setDurationMinutes(rs.getInt("duration_minutes"));
+                quiz.setCreatedAt(rs.getTimestamp("created_at"));
+                quizzes.add(quiz);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return quizzes;
+    }
+
+
     public List<Quiz> getAllQuizzes() {
         List<Quiz> quizzes = new ArrayList<>();
         String sql = "SELECT q.*, u.username as admin_username FROM quizzes q LEFT JOIN users u ON q.created_by_admin_id = u.id ORDER BY q.created_at DESC";

@@ -8,212 +8,147 @@
     <c:redirect url="${pageContext.request.contextPath}/viewQuizzes?error=QuizNotLoaded"/>
 </c:if>
 
-<c:set var="pageTitle" value="Take Quiz: ${quiz.title}" scope="request"/>
+<c:set var="pageTitle" value="Taking: ${quiz.title}" scope="request"/>
 <%@ include file="header.jsp" %>
 
-<div class="container quiz-taking-container paginated-quiz-container">
-    <div class="quiz-header-info">
-        <h2><c:out value="${quiz.title}"/></h2>
-        <p><c:out value="${quiz.description}"/></p>
-        <div class="quiz-progress-bar-container">
-            <div class="quiz-progress-bar" id="quizProgressBar" style="width: 0%;"></div>
+<div class="container quiz-taking-layout">
+
+    <!-- 1. MAIN QUESTION AREA -->
+    <div class="quiz-main-content">
+        <div class="quiz-header-info">
+            <h2><c:out value="${quiz.title}"/></h2>
+            <div class="quiz-progress-bar-container">
+                <div class="quiz-progress-bar" id="quizProgressBar"></div>
+            </div>
+            <p id="questionCounter" class="question-counter-text">Question 1 of ${quiz.questions.size()}</p>
         </div>
-        <p id="questionCounter" class="question-counter-text">Question 1 of ${quiz.questions.size()}</p>
-    </div>
 
+        <c:if test="${quiz.durationMinutes > 0}">
+            <div id="timer-display" class="timer-display-box">⏳ Time: <span id="time"></span></div>
+        </c:if>
 
-    <c:if test="${quiz.durationMinutes > 0}">
-        <div id="timer-display" class="timer-display-box">Time Remaining: <span id="time"></span></div>
-    </c:if>
+        <form id="quizForm" action="${pageContext.request.contextPath}/submitQuiz" method="post">
+            <input type="hidden" name="quizId" value="${quiz.id}">
 
-    <form id="quizForm" action="${pageContext.request.contextPath}/submitQuiz" method="post">
-        <input type="hidden" name="quizId" value="${quiz.id}">
+            <div id="questions-wrapper">
+                <c:forEach var="question" items="${quiz.questions}" varStatus="loop">
+                    <div class="question-item-paginated" id="question-block-${loop.index}" style="display: ${loop.index == 0 ? 'block' : 'none'};">
+                        <h3 class="question-text">Question ${loop.count}: <c:out value="${question.questionText}"/></h3>
 
-        <div id="questions-wrapper">
-            <c:forEach var="question" items="${quiz.questions}" varStatus="loop">
-                <div class="question-item-paginated" id="question-block-${loop.index}" style="display: ${loop.index == 0 ? 'block' : 'none'};">
-                    <h3>Question ${loop.count}: <c:out value="${question.questionText}"/></h3>
-
-                    <c:if test="${question.questionType == 'MCQ'}">
                         <ul class="options-list">
                             <c:forEach var="option" items="${question.options}">
                                 <li>
-                                    <input type="radio" id="option_${option.id}"
-                                           name="question_${question.id}"
-                                           value="${option.id}"
-                                           data-question-index="${loop.index}" required>
-                                    <label for="option_${option.id}"><c:out value="${option.optionText}"/></label>
+                                    <label class="option-container">
+                                        <input type="radio" name="question_${question.id}" value="${option.id}"
+                                               onchange="markAsAnswered(${loop.index})" required>
+                                        <span class="option-text"><c:out value="${option.optionText}"/></span>
+                                    </label>
                                 </li>
                             </c:forEach>
                         </ul>
-                    </c:if>
-                    <%-- Add blocks here for other question types when implemented,
-                         ensure they also have data-question-index --%>
-                </div>
+                    </div>
+                </c:forEach>
+            </div>
+
+            <div class="quiz-navigation-buttons">
+                <button type="button" id="prevQuestionBtn" class="btn btn-secondary">Previous</button>
+                <button type="button" id="nextQuestionBtn" class="btn btn-primary">Next Question</button>
+                <button type="submit" id="submitQuizBtn" class="btn btn-success" style="display: none;">Finish & Submit</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 2. NAVIGATION SIDEBAR -->
+    <div class="quiz-sidebar">
+        <h3>Question Map</h3>
+        <div class="question-grid">
+            <c:forEach var="q" items="${quiz.questions}" varStatus="loop">
+                <button type="button" class="nav-dot" id="nav-dot-${loop.index}" onclick="showQuestion(${loop.index})">
+                        ${loop.count}
+                </button>
             </c:forEach>
         </div>
-
-        <div class="quiz-navigation-buttons">
-            <button type="button" id="prevQuestionBtn" class="btn btn-secondary" style="display: none;">Previous</button>
-            <button type="button" id="nextQuestionBtn" class="btn btn-primary">Next Question</button>
-            <button type="submit" id="submitQuizBtn" class="btn btn-success" style="display: none;">Submit Quiz</button>
+        <div class="legend">
+            <div class="legend-item"><span class="dot-sample active"></span> Current</div>
+            <div class="legend-item"><span class="dot-sample answered"></span> Answered</div>
+            <div class="legend-item"><span class="dot-sample"></span> Unvisited</div>
         </div>
-    </form>
+    </div>
 </div>
 
-<c:if test="${quiz.durationMinutes > 0}">
-    <script>
-        const quizDurationMinutes = ${quiz.durationMinutes};
-    </script>
-</c:if>
+<style>
+    .quiz-taking-layout { display: grid; grid-template-columns: 3fr 1fr; gap: 30px; align-items: start; }
+    .quiz-main-content { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+
+    /* Sidebar Styling */
+    .quiz-sidebar { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); position: sticky; top: 100px; }
+    .question-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
+    .nav-dot { width: 40px; height: 40px; border-radius: 8px; border: 1px solid #ddd; background: #f8f9fa; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+
+    .nav-dot.active { background: #e67e22 !important; color: white; border-color: #d35400; transform: scale(1.1); }
+    .nav-dot.answered { background: #27ae60; color: white; border-color: #219150; }
+
+    .legend { margin-top: 20px; font-size: 0.85em; border-top: 1px solid #eee; padding-top: 15px; }
+    .legend-item { display: flex; align-items: center; margin-bottom: 5px; }
+    .dot-sample { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 8px; background: #f8f9fa; border: 1px solid #ddd; }
+    .dot-sample.active { background: #e67e22; }
+    .dot-sample.answered { background: #27ae60; }
+
+    @media (max-width: 768px) { .quiz-taking-layout { grid-template-columns: 1fr; } .quiz-sidebar { position: static; } }
+</style>
+
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    console.log("Quiz script loaded. DOM fully parsed.");
-
-    const questionsWrapper = document.getElementById('questions-wrapper');
-    const questionBlocks = Array.from(questionsWrapper.querySelectorAll('.question-item-paginated'));
-    const prevBtn = document.getElementById('prevQuestionBtn');
-    const nextBtn = document.getElementById('nextQuestionBtn');
-    const submitBtn = document.getElementById('submitQuizBtn');
-    const quizForm = document.getElementById('quizForm');
-    const progressBar = document.getElementById('quizProgressBar');
-    const questionCounterText = document.getElementById('questionCounter');
-
-    // Check if elements are found
-    if (!questionsWrapper) console.error("Element with ID 'questions-wrapper' not found!");
-    if (!prevBtn) console.error("Element with ID 'prevQuestionBtn' not found!");
-    if (!nextBtn) console.error("Element with ID 'nextQuestionBtn' not found!");
-    if (!submitBtn) console.error("Element with ID 'submitQuizBtn' not found!");
-
-
-    let currentQuestionIndex = 0;
-    const totalQuestions = questionBlocks.length;
-    console.log("Total questions found:", totalQuestions);
+    let currentIdx = 0;
+    const totalQs = ${quiz.questions.size()};
 
     function showQuestion(index) {
-        console.log("Showing question index:", index);
-        questionBlocks.forEach((block, i) => {
-            block.style.display = (i === index) ? 'block' : 'none';
-        });
-        updateNavigationButtons();
-        updateProgressBar();
-        updateQuestionCounter();
+        // Hide all questions
+        document.querySelectorAll('.question-item-paginated').forEach(div => div.style.display = 'none');
+        // Show selected
+        document.getElementById('question-block-' + index).style.display = 'block';
+
+        // Update Nav Dots
+        document.querySelectorAll('.nav-dot').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('nav-dot-' + index).classList.add('active');
+
+        // Update Buttons
+        document.getElementById('prevQuestionBtn').style.visibility = (index === 0) ? 'hidden' : 'visible';
+        document.getElementById('nextQuestionBtn').style.display = (index === totalQs - 1) ? 'none' : 'inline-block';
+        document.getElementById('submitQuizBtn').style.display = (index === totalQs - 1) ? 'inline-block' : 'none';
+
+        // Update Progress
+        document.getElementById('quizProgressBar').style.width = ((index + 1) / totalQs * 100) + '%';
+        document.getElementById('questionCounter').innerText = "Question " + (index + 1) + " of " + totalQs;
+
+        currentIdx = index;
     }
 
-    function updateNavigationButtons() {
-        console.log("Updating navigation. Current index:", currentQuestionIndex, "Total questions:", totalQuestions);
-        if (!prevBtn || !nextBtn || !submitBtn) {
-            console.error("Critical: Navigation button elements are null in updateNavigationButtons!");
-            return;
-        }
-
-        prevBtn.style.display = (currentQuestionIndex > 0) ? 'inline-block' : 'none';
-        console.log("Prev button display:", prevBtn.style.display);
-
-        if (totalQuestions > 0 && currentQuestionIndex === totalQuestions - 1) {
-            nextBtn.style.display = 'none';
-            submitBtn.style.display = 'inline-block';
-        } else if (totalQuestions > 0) { // Ensure totalQuestions > 0 before setting nextBtn
-            nextBtn.style.display = 'inline-block';
-            submitBtn.style.display = 'none';
-        } else { // No questions
-            nextBtn.style.display = 'none';
-            submitBtn.style.display = 'none';
-        }
-        console.log("Next button display:", nextBtn.style.display);
-        console.log("Submit button display:", submitBtn.style.display);
+    function markAsAnswered(index) {
+        document.getElementById('nav-dot-' + index).classList.add('answered');
     }
 
-    function updateProgressBar() {
-        if (progressBar && totalQuestions > 0) {
-            const progressPercentage = ((currentQuestionIndex + 1) / totalQuestions) * 100;
-            progressBar.style.width = progressPercentage + '%';
-            // console.log("Progress bar width:", progressBar.style.width);
-        }
-    }
+    document.getElementById('nextQuestionBtn').addEventListener('click', () => { if(currentIdx < totalQs -1) showQuestion(currentIdx + 1); });
+    document.getElementById('prevQuestionBtn').addEventListener('click', () => { if(currentIdx > 0) showQuestion(currentIdx - 1); });
 
-    function updateQuestionCounter() {
-        if(questionCounterText && totalQuestions > 0) {
-            questionCounterText.textContent = `Question ${currentQuestionIndex + 1} of ${totalQuestions}`;
-        } else if (questionCounterText) {
-            questionCounterText.textContent = "No questions in this quiz.";
-        }
-    }
-
-    function isCurrentQuestionAnswered() {
-        if (totalQuestions === 0 || currentQuestionIndex < 0 || currentQuestionIndex >= totalQuestions) return true; // No question to answer
-        const currentBlock = questionBlocks[currentQuestionIndex];
-        if (!currentBlock) {
-            console.error("Current question block not found for answering check.");
-            return true; // Avoid blocking if something is wrong
-        }
-        const radioButtons = currentBlock.querySelectorAll('input[type="radio"]');
-        if (radioButtons.length > 0) {
-            for (let radio of radioButtons) {
-                if (radio.checked) return true;
-            }
-            console.log("No radio button checked for current question.");
-            return false;
-        }
-        return true;
-    }
-
-    nextBtn.addEventListener('click', function() {
-        console.log("Next button clicked.");
-        if (!isCurrentQuestionAnswered()) {
-            alert('Please answer the current question before proceeding.');
-            return;
-        }
-        if (currentQuestionIndex < totalQuestions - 1) {
-            currentQuestionIndex++;
-            showQuestion(currentQuestionIndex);
-        }
-    });
-
-    prevBtn.addEventListener('click', function() {
-        console.log("Previous button clicked.");
-        if (currentQuestionIndex > 0) {
-            currentQuestionIndex--;
-            showQuestion(currentQuestionIndex);
-        }
-    });
-
-    // Timer Logic
-    const timeDisplay = document.getElementById('time');
-    if (typeof quizDurationMinutes !== 'undefined' && quizDurationMinutes > 0 && timeDisplay && quizForm) {
-        // ... (timer logic remains the same) ...
-        let timeLeft = quizDurationMinutes * 60;
-        function updateTimerDisplay() {
-            const minutes = Math.floor(timeLeft / 60);
-            let seconds = timeLeft % 60;
-            seconds = seconds < 10 ? '0' + seconds : seconds;
-            if(timeDisplay) timeDisplay.textContent = `${minutes}:${seconds}`;
-        }
-        updateTimerDisplay();
-        const timerInterval = setInterval(() => {
-            timeLeft--;
-            updateTimerDisplay();
-            if (timeLeft <= 0) {
-                clearInterval(timerInterval);
-                if(timeDisplay) timeDisplay.textContent = "Time's up!";
-                alert("Time's up! The quiz will now be submitted.");
-                quizForm.submit();
-            }
-        }, 1000);
-    } else {
-        console.log("Timer not initialized. Duration:", typeof quizDurationMinutes !== 'undefined' ? quizDurationMinutes : 'undefined', "Time display found:", !!timeDisplay);
-    }
-
-    // Initial setup
-    console.log("Performing initial setup. Total questions:", totalQuestions);
-    if (totalQuestions > 0) {
+    // Initialize
+    window.onload = () => {
         showQuestion(0);
-    } else {
-        updateNavigationButtons(); // Call this to ensure buttons are hidden if no questions
-        updateQuestionCounter(); // Update counter for "no questions"
-        console.log("No questions to display. Buttons should be hidden.");
+        <c:if test="${quiz.durationMinutes > 0}">
+        startTimer(${quiz.durationMinutes});
+        </c:if>
+    };
+
+    function startTimer(minutes) {
+        let time = minutes * 60;
+        const display = document.getElementById('time');
+        setInterval(() => {
+            let mins = Math.floor(time / 60);
+            let secs = time % 60;
+            display.innerText = mins + ":" + (secs < 10 ? "0" : "") + secs;
+            if (time <= 0) document.getElementById('quizForm').submit();
+            time--;
+        }, 1000);
     }
-});
 </script>
 
 <%@ include file="footer.jsp" %>

@@ -25,12 +25,12 @@ public class LoginServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String username = request.getParameter("username");
-        String passwordAttempt = request.getParameter("password"); // Password entered by user
+        String passwordAttempt = request.getParameter("password");
 
         User user = userDAO.getUserByUsername(username);
 
-        // Perform direct plain text password comparison
-        if (user != null && user.getPassword() != null && user.getPassword().equals(passwordAttempt)) {
+        // Use the PasswordUtil to verify the hash
+        if (user != null && com.example.quiz.util.PasswordUtil.checkPassword(passwordAttempt, user.getPassword())) {
             HttpSession session = request.getSession();
             session.setAttribute("user", user);
 

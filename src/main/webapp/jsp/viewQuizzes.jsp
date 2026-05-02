@@ -48,6 +48,25 @@
                                 Duration: <span>No time limit</span>
                             </c:if>
                         </div>
+
+                        <div class="search-container" style="margin-bottom: 30px; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+                            <form action="${pageContext.request.contextPath}/viewQuizzes" method="get" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <input type="text" name="search" placeholder="Search quizzes..." value="${param.search}"
+                                       style="flex-grow: 1; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+
+                                <select name="category" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                                    <option value="">All Categories</option>
+                                    <option value="Science" ${param.category == 'Science' ? 'selected' : ''}>Science</option>
+                                    <option value="Java" ${param.category == 'Java' ? 'selected' : ''}>Java</option>
+                                    <option value="History" ${param.category == 'History' ? 'selected' : ''}>History</option>
+                                    <option value="General" ${param.category == 'General' ? 'selected' : ''}>General</option>
+                                </select>
+
+                                <button type="submit" class="btn btn-primary">Search</button>
+                                <a href="${pageContext.request.contextPath}/viewQuizzes" class="btn btn-secondary">Clear</a>
+                            </form>
+                        </div>
+
                         <div class="quiz-actions">
                             <a href="${pageContext.request.contextPath}/takeQuiz?quizId=${quiz.id}" class="btn btn-primary">Take Quiz</a>
                             <c:if test="${sessionScope.user.role == 'admin'}">
