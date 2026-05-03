@@ -5,9 +5,19 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DBUtil {
-    private static final String URL = "jdbc:postgresql://localhost:5432/quizdb"; // Replace with your DB name
-    private static final String USER = "postgres"; // Replace with your DB username
-    private static final String PASSWORD = "kissmissme"; // Replace with your DB password
+
+    // This code looks for a live database URL first; if not found, it uses your local one.
+    private static final String URL = System.getenv("DB_URL") != null ?
+            System.getenv("DB_URL") :
+            "jdbc:postgresql://localhost:5432/quizdb";
+
+    private static final String USER = System.getenv("DB_USER") != null ?
+            System.getenv("DB_USER") :
+            "postgres";
+
+    private static final String PASSWORD = System.getenv("DB_PASSWORD") != null ?
+            System.getenv("DB_PASSWORD") :
+            "kissmissme";
 
     static {
         try {
