@@ -6,29 +6,24 @@ import java.sql.SQLException;
 
 public class DBUtil {
 
-    // Always require Render environment variables
-    private static final String URL = System.getenv("jdbc:postgresql://ep-raspy-silence-aotw9ko0-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require");
-    private static final String USER = System.getenv("neondb_owner");
-    private static final String PASSWORD = System.getenv("npg_eY7Jh0ifrBIp");
+    // These look for the labels 'DB_URL', 'DB_USER', and 'DB_PASSWORD' on Render
+    private static final String URL = System.getenv("DB_URL");
+    private static final String USER = System.getenv("DB_USER");
+    private static final String PASSWORD = System.getenv("DB_PASSWORD");
 
     static {
         try {
             Class.forName("org.postgresql.Driver");
         } catch (ClassNotFoundException e) {
-            throw new RuntimeException("PostgreSQL Driver not found", e);
+            e.printStackTrace();
         }
     }
 
     public static Connection getConnection() throws SQLException {
-
-        // Hard fail if env variables are missing (IMPORTANT for debugging)
         if (URL == null || USER == null || PASSWORD == null) {
-            throw new RuntimeException(
-                    "Database environment variables are not set on Render. " +
-                    "Please set DB_URL, DB_USER, DB_PASSWORD."
-            );
+            // This fallback is only for your local laptop testing
+            return DriverManager.getConnection("jdbc:postgresql://localhost:5432/quizdb", "postgres", "your_local_password");
         }
-
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }
 }
