@@ -2,38 +2,23 @@ package com.example.quiz.servlet;
 
 import com.example.quiz.dao.UserDAO;
 import com.example.quiz.model.User;
-// import com.example.quiz.util.PasswordUtil; // REMOVE THIS IMPORT IF PasswordUtil DOES NOT EXIST
-
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
+import javax.servlet.http.*;
 import java.io.IOException;
 
 @WebServlet("/login")
 public class LoginServlet extends HttpServlet {
-    private UserDAO userDAO;
+    private UserDAO userDAO = new UserDAO();
 
-    @Override
-    public void init() {
-        userDAO = new UserDAO();
-    }
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        String u = request.getParameter("username");
+        String p = request.getParameter("password");
+        User user = userDAO.getUserByUsername(u);
 
-    @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        String username = request.getParameter("username");
-        String passwordAttempt = request.getParameter("password");
-
-        User user = userDAO.getUserByUsername(username);
-
-        // Use the PasswordUtil to verify the hash
-        if (user != null && com.example.quiz.util.PasswordUtil.checkPassword(passwordAttempt, user.getPassword())) {
+        if (user != null && user.getPassword().equals(p)) {
             HttpSession session = request.getSession();
             session.setAttribute("user", user);
-
             if ("admin".equals(user.getRole())) {
                 response.sendRedirect(request.getContextPath() + "/adminDashboard");
             } else {
@@ -44,20 +29,7 @@ public class LoginServlet extends HttpServlet {
             request.getRequestDispatcher("/jsp/login.jsp").forward(request, response);
         }
     }
-
-    @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        HttpSession session = request.getSession(false);
-        if (session != null && session.getAttribute("user") != null) {
-            User loggedInUser = (User) session.getAttribute("user");
-            if ("admin".equals(loggedInUser.getRole())) {
-                response.sendRedirect(request.getContextPath() + "/adminDashboard");
-            } else {
-                response.sendRedirect(request.getContextPath() + "/userDashboard");
-            }
-            return;
-        }
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         request.getRequestDispatcher("/jsp/login.jsp").forward(request, response);
     }
 }
