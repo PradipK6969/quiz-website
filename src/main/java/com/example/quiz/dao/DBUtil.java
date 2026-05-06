@@ -7,7 +7,7 @@ import java.sql.SQLException;
 public class DBUtil {
 
     // Always require Render environment variables
-    private static final String URL = System.getenv("jdbc:postgresql://ep-cool-darkness-12345.ap-southeast-1.aws.neon.tech/neondb");
+    private static final String URL = System.getenv("jdbc:postgresql://ep-raspy-silence-aotw9ko0-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require");
     private static final String USER = System.getenv("neondb_owner");
     private static final String PASSWORD = System.getenv("npg_eY7Jh0ifrBIp");
 
